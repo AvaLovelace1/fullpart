@@ -32,6 +32,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 import random
+import os
 
 import torch
 import tyro
@@ -370,8 +371,16 @@ def main(args: Args) -> None:
             batch = _to_device_dtype(batch, device, 'bf16')
             all_batches.append(batch)
     if args.raw_path is not None or (args.raw_image is not None and args.raw_box is not None):
-        all_batches.append(_to_device_dtype(
-            _prepare_raw_batch(args.raw_image, args.raw_box, args.raw_sample_id, args.raw_path), device, 'bf16'))
+        if os.path.isdir(args.raw_path):
+            for file in os.listdir(args.raw_path):
+                if file.endswith(".png"):
+                    image_path = Path(args.raw_path) / file
+                    box_path = Path(args.raw_path) / file.replace(".png", ".npy")
+                    all_batches.append(_to_device_dtype(
+                        _prepare_raw_batch(image_path, box_path, args.raw_sample_id, args.raw_path), device, 'bf16'))
+        else:
+            all_batches.append(_to_device_dtype(
+                _prepare_raw_batch(args.raw_image, args.raw_box, args.raw_sample_id, args.raw_path), device, 'bf16'))
 
     if not all_batches:
         raise ValueError("No dataset indices or raw samples provided for inference.")

@@ -401,4 +401,5 @@ FodyWeavers.xsd
 tmp
 debug
 pretrained_models
+pretrained_model/
 sample_results
